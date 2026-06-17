@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Double Slit Interference Simulator</title>
+
+    <!-- Favicon: simple wave icon using SVG -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230a0a0a'/><path d='M10 50 Q30 20 50 50 T90 50' stroke='%2300d4ff' stroke-width='8' fill='none'/><circle cx='20' cy='20' r='3' fill='%23ff006e'/><circle cx='80' cy='20' r='3' fill='%23ff006e'/></svg>">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+       .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #00d4ff;
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+        }
+
+       .subtitle {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+       .main-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 900px) {
+           .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+       .controls {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #2a2a2a;
+            height: fit-content;
+        }
+
+       .control-group {
+            margin-bottom: 22px;
+        }
+
+       .control-group label {
+            display: block;
+            color: #00d4ff;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+       .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            background: #2a2a2a;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #00d4ff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+       .value-display {
+            min-width: 65px;
+            text-align: right;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+
+       .canvas-container {
+            background: #000;
+            border-radius: 12px;
+            border: 1px solid #2a2a2a;
+            padding: 15px;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+        }
+
+       .explanation {
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #2a2a2a;
+        }
+
+       .explanation h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+       .explanation h3 {
+            color: #ff006e;
+            margin: 20px 0 10px 0;
+            font-size: 1.1rem;
+        }
+
+       .explanation p {
+            margin-bottom: 12px;
+            color: #ccc;
+        }
+
+       .formula {
+            background: #0a0a0a;
+            padding: 12px 16px;
+            border-radius: 6px;
+            border-left: 3px solid #00d4ff;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            color: #fff;
+        }
+
+       .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 10px;
+            background: #00d4ff;
+            color: #0a0a0a;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #00a8cc;
+            transform: translateY(-1px);
+        }
+
+       .secondary {
+            background: #2a2a2a;
+            color: #e0e0e0;
+        }
+
+       .secondary:hover {
+            background: #3a3a3a;
+        }
+
+       .legend {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+       .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+       .color-box {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Double Slit Interference</h1>
+            <p class="subtitle">Young's experiment: Light as a wave</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="controls">
+                <div class="control-group">
+                    <label>Wavelength λ</label>
+                    <div class="slider-row">
+                        <input type="range" id="wavelength" min="380" max="700" value="550" step="10">
+                        <span class="value-display" id="wavelengthVal">550 nm</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Slit Separation d</label>
+                    <div class="slider-row">
+                        <input type="range" id="slitSep" min="0.5" max="5" value="2" step="0.1">
+                        <span class="value-display" id="slitSepVal">2.0 μm</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Slit to Screen Distance L</label>
+                    <div class="slider-row">
+                        <input type="range" id="distance" min="0.5" max="3" value="1.5" step="0.1">
+                        <span class="value-display" id="distanceVal">1.5 m</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Slit Width a</label>
+                    <div class="slider-row">
+                        <input type="range" id="slitWidth" min="0.1" max="1" value="0.3" step="0.05">
+                        <span class="value-display" id="slitWidthVal">0.30 μm</span>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button onclick="resetParams()">Reset</button>
+                    <button class="secondary" onclick="toggleWaveView()">Toggle Wave View</button>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="canvas" width="800" height="500"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #00d4ff;"></div>
+                        <span>Intensity Pattern</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #ff006e;"></div>
+                        <span>Slit Positions</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="explanation">
+            <h2>How It Works</h2>
+            <p>When light passes through two narrow slits, it acts like a wave. Waves from each slit overlap and interfere with each other. This creates bright and dark bands on a screen called an interference pattern.</p>
+
+            <h3>Key Equations</h3>
+            <p><strong>Bright fringes occur when:</strong></p>
+            <div class="formula">d sin θ = mλ &nbsp;&nbsp; where m = 0, ±1, ±2,...</div>
+
+            <p><strong>Fringe spacing on screen:</strong></p>
+            <div class="formula">Δx = λL / d</div>
+
+            <p><strong>Where:</strong> λ = wavelength, d = slit separation, L = distance to screen, θ = angle, m = order number</p>
+
+            <h3>What To Try</h3>
+            <p>1. <strong>Increase wavelength:</strong> Fringes spread out. Red light has wider spacing than blue.</p>
+            <p>2. <strong>Decrease slit separation:</strong> Fringes also spread out. Smaller d means larger Δx.</p>
+            <p>3. <strong>Increase distance L:</strong> Pattern gets bigger but dimmer.</p>
+            <p>4. <strong>Change slit width:</strong> This affects the overall envelope. Very narrow slits give cleaner patterns.</p>
+
+            <h3>The Physics</h3>
+            <p>This experiment proved light behaves as a wave. When the path difference between two waves equals a whole number of wavelengths, they add up = bright fringe. When it equals a half wavelength, they cancel = dark fringe.</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Parameters in SI units
+        let params = {
+            wavelength: 550e-9, // 550 nm in meters
+            slitSep: 2e-6, // 2 μm
+            distance: 1.5, // 1.5 m
+            slitWidth: 0.3e-6, // 0.3 μm
+            showWaves: false
+        };
+
+        // DOM elements
+        const wavelengthSlider = document.getElementById('wavelength');
+        const slitSepSlider = document.getElementById('slitSep');
+        const distanceSlider = document.getElementById('distance');
+        const slitWidthSlider = document.getElementById('slitWidth');
+
+        // Event listeners
+        wavelengthSlider.oninput = () => {
+            params.wavelength = wavelengthSlider.value * 1e-9;
+            document.getElementById('wavelengthVal').textContent = wavelengthSlider.value + ' nm';
+            draw();
+        };
+
+        slitSepSlider.oninput = () => {
+            params.slitSep = slitSepSlider.value * 1e-6;
+            document.getElementById('slitSepVal').textContent = slitSepSlider.value + ' μm';
+            draw();
+        };
+
+        distanceSlider.oninput = () => {
+            params.distance = parseFloat(distanceSlider.value);
+            document.getElementById('distanceVal').textContent = distanceSlider.value + ' m';
+            draw();
+        };
+
+        slitWidthSlider.oninput = () => {
+            params.slitWidth = slitWidthSlider.value * 1e-6;
+            document.getElementById('slitWidthVal').textContent = parseFloat(slitWidthSlider.value).toFixed(2) + ' μm';
+            draw();
+        };
+
+        function resetParams() {
+            wavelengthSlider.value = 550;
+            slitSepSlider.value = 2;
+            distanceSlider.value = 1.5;
+            slitWidthSlider.value = 0.3;
+            wavelengthSlider.oninput();
+            slitSepSlider.oninput();
+            distanceSlider.oninput();
+            slitWidthSlider.oninput();
+        }
+
+        function toggleWaveView() {
+            params.showWaves =!params.showWaves;
+            draw();
+        }
+
+        function wavelengthToRGB(wavelength) {
+            // Convert wavelength in nm to RGB
+            let wl = wavelength * 1e9;
+            let R = 0, G = 0, B = 0;
+
+            if (wl >= 380 && wl < 440) {
+                R = -(wl - 440) / (440 - 380);
+                G = 0;
+                B = 1;
+            } else if (wl >= 440 && wl < 490) {
+                R = 0;
+                G = (wl - 440) / (490 - 440);
+                B = 1;
+            } else if (wl >= 490 && wl < 510) {
+                R = 0;
+                G = 1;
+                B = -(wl - 510) / (510 - 490);
+            } else if (wl >= 510 && wl < 580) {
+                R = (wl - 510) / (580 - 510);
+                G = 1;
+                B = 0;
+            } else if (wl >= 580 && wl < 645) {
+                R = 1;
+                G = -(wl - 645) / (645 - 580);
+                B = 0;
+            } else if (wl >= 645 && wl <= 700) {
+                R = 1;
+                G = 0;
+                B = 0;
+            }
+
+            return `rgb(${Math.round(R * 255)}, ${Math.round(G * 255)}, ${Math.round(B * 255)})`;
+        }
+
+        function draw() {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Scale: screen width represents 20mm on the actual screen
+            const screenWidthM = 0.02; // 20mm
+            const scale = w / screenWidthM;
+
+            // Draw setup diagram at top
+            const setupHeight = 120;
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+
+            // Light source
+            ctx.fillStyle = wavelengthToRGB(params.wavelength);
+            ctx.beginPath();
+            ctx.arc(50, setupHeight/2, 8, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // Barrier with slits
+            const barrierX = w * 0.3;
+            const centerY = setupHeight/2;
+            const slitSepPx = (params.slitSep / screenWidthM) * w * 15; // exaggerate for visibility
+
+            ctx.strokeStyle = '#ff006e';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(barrierX, 10);
+            ctx.lineTo(barrierX, centerY - slitSepPx/2 - 5);
+            ctx.moveTo(barrierX, centerY - slitSepPx/2 + 5);
+            ctx.lineTo(barrierX, centerY + slitSepPx/2 - 5);
+            ctx.moveTo(barrierX, centerY + slitSepPx/2 + 5);
+            ctx.lineTo(barrierX, setupHeight - 10);
+            ctx.stroke();
+
+            // Screen
+            const screenX = w * 0.85;
+            ctx.strokeStyle = '#555';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(screenX, 10);
+            ctx.lineTo(screenX, setupHeight - 10);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#888';
+            ctx.font = '12px sans-serif';
+            ctx.fillText('Source', 30, setupHeight/2 + 25);
+            ctx.fillText('Slits', barrierX - 15, 25);
+            ctx.fillText('Screen', screenX - 20, 25);
+
+            // Draw interference pattern
+            const patternY = setupHeight + 40;
+            const patternHeight = h - patternY - 60;
+
+            // Calculate intensity at each x position on screen
+            const intensities = [];
+            let maxI = 0;
+
+            for (let px = 0; px < w; px++) {
+                const x = (px - w/2) / scale; // position on screen in meters
+                const theta = Math.atan(x / params.distance);
+
+                // Double slit interference term
+                const beta = (Math.PI * params.slitSep * Math.sin(theta)) / params.wavelength;
+                const doubleSlit = Math.pow(Math.cos(beta), 2);
+
+                // Single slit diffraction envelope
+                const alpha = (Math.PI * params.slitWidth * Math.sin(theta)) / params.wavelength;
+                const singleSlit = alpha === 0? 1 : Math.pow(Math.sin(alpha) / alpha, 2);
+
+                const intensity = doubleSlit * singleSlit;
+                intensities.push(intensity);
+                if (intensity > maxI) maxI = intensity;
+            }
+
+            // Normalize and draw pattern
+            const baseColor = wavelengthToRGB(params.wavelength);
+
+            for (let px = 0; px < w; px++) {
+                const intensity = intensities[px] / maxI;
+                const alpha = intensity;
+
+                ctx.fillStyle = baseColor.replace('rgb', 'rgba').replace(')', `, ${alpha})`);
+                ctx.fillRect(px, patternY, 1, patternHeight);
+            }
+
+            // Draw intensity graph below
+            const graphY = patternY + patternHeight + 10;
+            const graphHeight = 40;
+
+            ctx.strokeStyle = '#00d4ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            for (let px = 0; px < w; px++) {
+                const intensity = intensities[px] / maxI;
+                const y = graphY + graphHeight - (intensity * graphHeight);
+                if (px === 0) ctx.moveTo(px, y);
+                else ctx.lineTo(px, y);
+            }
+            ctx.stroke();
+
+            // Axis
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, graphY + graphHeight);
+            ctx.lineTo(w, graphY + graphHeight);
+            ctx.stroke();
+
+            // Calculate and display fringe spacing
+            const fringeSpacing = (params.wavelength * params.distance) / params.slitSep;
+            const fringeSpacingMm = (fringeSpacing * 1000).toFixed(2);
+
+            ctx.fillStyle = '#00d4ff';
+            ctx.font = '14px monospace';
+            ctx.fillText(`Δx = ${fringeSpacingMm} mm`, 10, h - 10);
+        }
+
+        // Initial draw
+        draw();
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            draw();
+        });
+    </script>
+</body>
+  </html>
